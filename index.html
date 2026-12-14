@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transcrição de exames</title>
+<meta name="description" content="Ferramenta para transcrever laudos de exames médicos para a linha compacta do prontuário. O médico anexa PDFs, fotos tiradas na hora com a câmera do celular, documentos Word ou textos de exames laboratoriais e de imagem, e recebe data e siglas com valores, prontos para copiar. Gratuito, funciona offline e não envia os arquivos para nenhum servidor.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#0f1b2d,#e8eef7);--mute:light-dark(#5a6779,#9aa8bb);--line:light-dark(#d9e0ea,#26344a);--pri:light-dark(#1446a0,#6fa0ff);--pri-ink:light-dark(#ffffff,#08101c);--band:light-dark(#1446a0,#0f2a5c);--soft:light-dark(#eef3fb,#121e30);--warn:light-dark(#c2410c,#ff8a5c);--warn-bg:light-dark(#fff3ec,#2a1810)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1446a0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Exames">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" href="icones/icone-192.png">
+<script>try{if(matchMedia('(pointer:coarse),(hover:none)').matches||navigator.maxTouchPoints>0||'ontouchstart' in window)document.documentElement.classList.add('touch')}catch(e){}</script>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:28px 16px 30px}
+header .w{max-width:1240px;margin:0 auto;display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+header p{margin:8px 0 0;max-width:60ch;opacity:.85}
+</style>
+<header><div class="w">
+  <div>
+    <h1>Transcrição de exames</h1>
+    <p>Anexe laudos em PDF, foto, Word ou texto e receba a data e os exames no formato do prontuário. Gratuito, sem cadastro: os arquivos são lidos no seu aparelho e não são enviados para lugar nenhum.</p>
+  </div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center;background:var(--soft);transition:border-color .15s,background .15s}
+#drop.on{border-color:var(--pri);background:light-dark(#e2ecfb,#16284a)}
+#drop svg{width:54px;height:54px;color:var(--pri)}
+#drop strong{display:block;font-size:18px;margin:8px 0 4px}
+#drop small{color:var(--mute);display:block;margin-top:10px;font-size:13px}
+.picks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#drop .cam svg{width:22px;height:22px;color:currentColor}
+.cam,.camtip{display:none!important}
+.touch .cam{display:inline-flex!important}.touch .camtip{display:block!important}.touch #pickl{background:var(--bg);color:var(--ink);border-color:var(--line)}.touch #drop>strong,.touch #drop>strong+div{display:none}
+#list img{width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.btn.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+#list li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px}
+#list .tag{font:500 11px/1 ui-monospace,Menlo,Consolas,monospace;padding:5px 6px;border-radius:6px;background:var(--soft);color:var(--pri);flex:none}
+#list .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#list .sz{color:var(--mute);font-size:13px;flex:none}
+#list button{flex:none;width:40px;height:40px;border:0;background:none;border-radius:8px;color:var(--mute);font-size:22px;line-height:1}
+#list button:hover{background:var(--soft);color:var(--warn)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts .pri{flex:1 1 180px}
+#status{margin-top:14px;font-size:14px;color:var(--mute);min-height:1.5em}
+#status.err{color:var(--warn)}
+</style>
+<main>
+<section aria-labelledby="h-in">
+  <h2 id="h-in">1. Arquivos dos exames</h2>
+  <div id="drop">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h14l10 10v24a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M28 6v10h10"/><path d="M18 26h12M18 32h12M18 20h5"/></svg>
+    <strong>Arraste os laudos para cá</strong>
+    <div>ou</div>
+    <div class="picks">
+      <label class="btn pri cam" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="4"/></svg>Fotografar laudo</label>
+      <label class="btn pri" for="pick" id="pickl">Escolher arquivos</label>
+    </div>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    <input id="pick" type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.txt,.csv,.md,.htm,.html,application/pdf,image/*,text/*">
+    <small class="camtip">No celular: fotografe uma página por vez, com boa luz e o laudo inteiro no enquadramento. Repita para cada página.</small>
+    <small>PDF (digital ou escaneado), fotos JPG/PNG/WEBP, Word (.docx), TXT e HTML. O ideal é um paciente por vez.</small>
+  </div>
+  <ul id="list"></ul>
+  <div class="acts">
+    <button class="btn pri" id="go" disabled>Transcrever</button>
+    <button class="btn" id="stop" hidden>Cancelar</button>
+    <button class="btn" id="clr" hidden>Limpar arquivos</button>
+  </div>
+  <div id="status" role="status"></div>
+
+</section>
+
+<style>
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
+#pac{font-weight:600;font-size:15px}
+#pac:empty::before{content:"Resultado";font-weight:500;color:var(--mute)}
+#out{display:block;width:100%;min-height:340px;border:0;resize:vertical;padding:16px;background:var(--bg);font:14.5px/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap}
+#out:focus-visible{outline-offset:-3px}
+#copy.ok{background:#1b7f4b;border-color:#1b7f4b;color:#fff}
+.bacts{display:flex;gap:8px;flex-wrap:wrap}
+#memed{margin:16px 0 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+#memed b{font-size:15px}
+#memed p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
+#memed a{text-decoration:none;color:var(--ink)}
+#warn{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--warn-bg);color:var(--ink)}
+#warn h3{margin:0 0 6px;font-size:15px;color:var(--warn)}
+#warn ul{margin:0;padding-left:20px}
+#warn li{margin:3px 0}
+.tip{font-size:13px;color:var(--mute);margin:10px 2px 0}
+</style>
+<section aria-labelledby="h-out">
+  <h2 id="h-out">2. Transcrição para o prontuário</h2>
+  <div class="card">
+    <div class="bar"><span id="pac"></span><span class="bacts"><button class="btn" id="pdf" disabled>Baixar PDF</button><button class="btn pri" id="copy" disabled>Copiar</button></span></div>
+    <textarea id="out" spellcheck="false" placeholder="14/11/2026&#10;Hb 14,5    Leuc 6030    PQT 293000    VHs 9    PCR 1,3mg/dl    U 22    Cr 0,88    TFG 87    Na 140    K 4,2 ..."></textarea>
+  </div>
+  <p class="tip">Transcrição automática por regras, sem inteligência artificial: o texto pode ser editado antes de copiar. <b>Confira sempre os valores com o laudo original</b>, principalmente em fotos.</p>
+  <div id="memed">
+    <b>Levar para o Memed</b>
+    <p>O envio ao Memed é manual. Baixe o PDF (ou copie o texto), entre no Memed, abra o paciente e anexe ou cole nos documentos dele.</p>
+    <a class="btn" href="https://memed.com.br" target="_blank" rel="noopener">Abrir o Memed</a>
+  </div>
+  <div id="warn" hidden><h3>Avisos</h3><ul id="wl"></ul></div>
+</section>
+</main>
+
+<style>
+#hist{max-width:1240px;margin:0 auto;padding:0 16px 56px}
+#hist .top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:20px;margin-bottom:10px}
+#hl{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+#hl button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
+#hl button:hover{border-color:var(--pri)}
+#hl b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hl span{font-size:13px;color:var(--mute)}
+#hist p{color:var(--mute);font-size:14px;margin:0}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+</style>
+<section id="hist" aria-labelledby="h-h">
+  <div class="top"><h2 id="h-h" style="margin:0">Transcrições recentes (só neste aparelho)</h2><button class="btn" id="hclr">Apagar histórico</button></div>
+  <ul id="hl"></ul>
+  <p id="hnone">Nenhuma transcrição salva ainda.</p>
+</section>
+
+<footer><p>Funciona sem internet depois do primeiro uso. Nenhum dado é enviado ou guardado fora deste aparelho.</p></footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
