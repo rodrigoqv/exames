@@ -22,7 +22,7 @@ function draw() {
   $("#clr").hidden = !files.length || busy;
   $("#go").disabled = !files.length || busy;
 }
-const MAXARQ = 20;
+const MAXARQ = 40;
 function add(list, fromCam) {
   let cut = 0;
   for (const f of list) {
