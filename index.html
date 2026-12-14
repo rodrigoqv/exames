@@ -51,6 +51,7 @@ h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
 .picks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 #drop .cam svg{width:22px;height:22px;color:currentColor}
 .cam,.camtip{display:none!important}
+.lim{display:block;color:var(--ink)}
 .touch .cam{display:inline-flex!important}.touch .camtip{display:block!important}.touch #pickl{background:var(--bg);color:var(--ink);border-color:var(--line)}.touch #drop>strong,.touch #drop>strong+div{display:none}
 #list img{width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
@@ -81,6 +82,7 @@ h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
     </div>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <input id="pick" type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.txt,.csv,.md,.htm,.html,application/pdf,image/*,text/*">
+    <small class="lim"><b>Limite: até 20 arquivos por vez.</b> Acima disso, transcreva em partes.</small>
     <small class="camtip">No celular: fotografe uma página por vez, com boa luz e o laudo inteiro no enquadramento. Repita para cada página.</small>
     <small>PDF (digital ou escaneado), fotos JPG/PNG/WEBP, Word (.docx), TXT e HTML. O ideal é um paciente por vez.</small>
   </div>

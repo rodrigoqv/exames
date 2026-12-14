@@ -1,5 +1,5 @@
 // Guarda o site no aparelho para funcionar sem internet depois do primeiro uso.
-const CACHE = "transcricao-v1";
+const CACHE = "transcricao-v2";
 const ESSENCIAIS = ["./", "index.html", "js/app.js", "js/extrair.js", "js/parser.js", "js/regras.js",
   "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs", "manifest.webmanifest", "icones/icone-192.png"];
 

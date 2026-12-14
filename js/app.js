@@ -22,22 +22,27 @@ function draw() {
   $("#clr").hidden = !files.length || busy;
   $("#go").disabled = !files.length || busy;
 }
+const MAXARQ = 20;
 function add(list, fromCam) {
+  let cut = 0;
   for (const f of list) {
     if (files.some((x) => x.file.name === f.name && x.file.size === f.size && x.file.lastModified === f.lastModified)) continue;
+    if (files.length >= MAXARQ) { cut++; continue; }
     const x = { id: ++uid, file: f, name: fromCam ? `Foto ${++shots} do laudo` : f.name };
     if (isImg(f)) try { x.thumb = URL.createObjectURL(f); } catch {}
     files.push(x);
   }
   draw();
+  if (cut) status(`Limite de ${MAXARQ} arquivos por vez: ${cut} arquivo(s) não foram adicionados. Transcreva estes e depois envie o restante.`, true);
+  return cut;
 }
 const drop1 = (x) => x.thumb && URL.revokeObjectURL(x.thumb);
 $("#pick").addEventListener("change", (e) => { add(e.target.files); e.target.value = ""; });
 $("#cam").addEventListener("change", (e) => {
   const n = e.target.files.length;
-  add(e.target.files, true);
+  const cut = add(e.target.files, true);
   e.target.value = "";
-  if (n) status(`Foto adicionada (${files.length} arquivo${files.length > 1 ? "s" : ""}). Fotografe a próxima página ou toque em Transcrever.`);
+  if (n && !cut) status(`Foto adicionada (${files.length} de ${MAXARQ} arquivo${files.length > 1 ? "s" : ""}). Fotografe a próxima página ou toque em Transcrever.`);
 });
 $("#list").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
