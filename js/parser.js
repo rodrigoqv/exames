@@ -449,56 +449,44 @@ function processarImagem(texto, iso, col) {
     return;
   }
 
-  let frases = [];
-  let ic = -1;
-  for (let i = idxT + 1; i < linhasN.length; i++) if (CONCLUSAO.test(limpaInicio(linhasN[i]))) { ic = i; break; }
-  if (ic >= 0) {
-    const restoLinha = linhas[ic].includes(":") ? linhas[ic].replace(/^[^:]*:\s*/, "") : "";
-    const bloco = [...(restoLinha.trim() ? [restoLinha] : []), ...linhas.slice(ic + 1)];
-    let vazias = 0, atual = "";
-    for (const l of bloco) {
-      const b = norm(l);
-      if (FIM_LAUDO.test(limpaInicio(b)) || FIM_DENTRO.test(b)) break;
-      if (!b) { vazias += 1; if (vazias >= 2 && (frases.length || atual)) break; continue; }
-      vazias = 0;
-      const l2 = l.trim();
-      if (/^[-•*]\s*/.test(l2) || (atual && atual.trimEnd().endsWith("."))) {
-        if (atual) frases.push(atual);
-        atual = l2.replace(/^[-•*]\s*/, "");
-      } else {
-        atual = (atual + " " + l2).trim();
-      }
-    }
-    if (atual) frases.push(atual);
+  // Laudo completo: tudo entre o título e a assinatura, sem cabeçalhos/rodapés repetidos.
+  const CABECALHO = /^(paciente|nome|exame de|ao dr|data|dt\.?\s|idade|sexo|nascimento|dn\b|medico solicitante|solicitante|requisitante|convenio|plano|atendimento|pedido|os\b|codigo|cod\.|protocolo|prontuario|registro|unidade|origem|pagina|pag\.|folha|\d+\s*\/\s*\d+$|\d+\s*de\s*\d+$)/;
+  const ASSINATURA = /^(dr\.?\s|dra\.?\s|dr\(a\)|crm|rqe|laudo assinado|assinado|medico radiologista|radiologista)|\bcrm\b|\brqe\b|assinad/;
+  const SECAO = /^(tecnica|metodo|metodologia|indicacao|indicacao clinica|informacoes clinicas|dados clinicos|historia|comparacao|analise|relatorio|achados|descricao|laudo|resultado|conclus|impress(ao|oes)|opiniao|parecer|diagnostico|observac|nota)\b[^:]{0,40}:?\s*$/;
+  const tituloN = limpaInicio(norm(titulo));
+  const paragrafos = [];
+  let atual = "", viuConclusao = false;
+  const fecha = () => { if (atual.trim()) paragrafos.push(atual.trim()); atual = ""; };
+  for (let i = idxT + 1; i < linhas.length; i++) {
+    const bruta = linhas[i].trim();
+    const b = limpaInicio(norm(bruta));
+    if (!b) { fecha(); continue; }
+    if (b === tituloN || (titulo.endsWith("-") && i === idxT + 1)) continue;
+    if (CONCLUSAO.test(b)) viuConclusao = true;
+    if (ASSINATURA.test(b)) { if (viuConclusao || paragrafos.length >= 3) break; fecha(); continue; }
+    if (FIM_DENTRO.test(b) || FIM_LAUDO.test(b) && !CONCLUSAO.test(b)) { fecha(); continue; }
+    if (CABECALHO.test(b) && bruta.length < 120 && !paragrafos.length && !atual) continue;
+    if (CABECALHO.test(b) && /:\s*\S/.test(bruta) && bruta.length < 90) { fecha(); continue; }
+    if (ruido(bruta) && bruta.length < 60) continue;
+    const ehSecao = SECAO.test(b) || (/:\s*$/.test(bruta) && bruta.length < 60);
+    const marcador = /^[-•*]\s*/.test(bruta) || /^\d{1,2}[.)]\s/.test(bruta);
+    if (ehSecao) { fecha(); paragrafos.push(bruta.replace(/\s*:?\s*$/, ":")); continue; }
+    if (marcador || (atual && /[.;:]$/.test(atual.trim()))) fecha();
+    atual = (atual + " " + bruta).replace(/\s+/g, " ");
   }
-  let auto = false;
-  if (!frases.length) {
-    auto = true;
-    const corpo = [];
-    for (let i = idxT + 1; i < linhasN.length; i++) {
-      const b = limpaInicio(linhasN[i]);
-      if (FIM_LAUDO.test(b) || FIM_DENTRO.test(b)) break;
-      if (/^(tecnica|metodo|metodologia|exame realizado|indicacao|comparacao|historia|utilizado|analise\s*:?$|laudo\s*:?$)/.test(b)) continue;
-      corpo.push(linhas[i].trim());
-    }
-    const tc = corpo.join(" ").replace(/\s+/g, " ").replace(/^(an[aá]lise|laudo)\s*:\s*/i, "");
-    for (const f of tc.split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/)) {
-      const fn = norm(f);
-      if (ACHADOS.test(fn) && !NEGATIVOS.test(fn) && !/^(os achados|achados acima)/.test(fn)) frases.push(f);
-    }
-  }
-  frases = frases.map((f) => f.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "")).filter(Boolean)
-    .filter((f) => !/(acesse|digitadas|impressas|\.com|www|documenta[cç][aã]o dispon)/i.test(f))
-    .map((f) => f.split(/\s[A-ZÀ-Ú]{3,}\s[A-ZÀ-Ú]{3,}\s[A-ZÀ-Ú]{2,}/)[0].trim())
-    .filter((f) => !ruido(f) && (f.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length >= 2)
-    .map((f) => (f.length <= 240 ? f : f.slice(0, 240).slice(0, f.slice(0, 240).lastIndexOf(" ")) + "…"))
-    .map((f) => (/^[A-Za-zÀ-ÿ]{2}/.test(f) && f.slice(0, 2) !== f.slice(0, 2).toUpperCase() ? f[0].toLowerCase() + f.slice(1) : f));
-  if (frases.length) {
-    col.bloco(iso).imgs.push(`${sigla}: ` + frases.join("; "));
-    if (auto) col.aviso(`${sigla}: laudo sem conclusão; resumi os achados alterados. Conferir.`);
+  fecha();
+  // remove repetições (cabeçalho de página repetido) mantendo a ordem
+  const vistos = new Set();
+  const corpo = paragrafos.filter((p) => { const k = norm(p); if (vistos.has(k) && k.length > 3) return false; vistos.add(k); return true; })
+    .filter((p) => !/(acesse|digitadas|impressas|documenta[cç][aã]o dispon)/i.test(p));
+  // tira títulos de seção soltos no fim
+  const lixoFinal = (p) => /:$/.test(p) || p.length < 25 && !/\.$/.test(p) || !/[a-zà-ÿ]/.test(p) || /falar com|central de atendimento/i.test(p);
+  while (corpo.length && lixoFinal(corpo[corpo.length - 1])) corpo.pop();
+  if (corpo.length) {
+    col.bloco(iso).imgs.push(`${sigla}:\n` + corpo.join("\n"));
   } else {
     col.bloco(iso).imgs.push(`${sigla}: ver laudo`);
-    col.aviso(`${sigla}: não encontrei a conclusão. Conferir.`);
+    col.aviso(`${sigla}: não consegui ler o texto do laudo. Conferir.`);
   }
 }
 
