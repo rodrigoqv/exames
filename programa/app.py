@@ -103,6 +103,14 @@ class App(ctk.CTk, DnDWrapper):
                                      fg_color=AZUL_ESCURO, corner_radius=14, font=fonte(12), padx=12, pady=4)
         self.selo_ocr.place(relx=1.0, x=-32, y=24, anchor="ne")
 
+        # Rodapé / status
+        base = ctk.CTkFrame(self, fg_color="white", corner_radius=0, height=36,
+                            border_width=1, border_color=BORDA)
+        base.pack(fill="x", side="bottom")
+        self.status = ctk.CTkLabel(base, text="Pronto para começar.", text_color=CINZA, font=fonte(13))
+        self.status.pack(side="left", padx=20, pady=6)
+        self.barra = ctk.CTkProgressBar(base, width=180, mode="indeterminate", progress_color=AZUL)
+
         corpo = ctk.CTkFrame(self, fg_color="transparent")
         corpo.pack(fill="both", expand=True, padx=28, pady=22)
         corpo.grid_columnconfigure(0, weight=5, uniform="c")
@@ -111,14 +119,6 @@ class App(ctk.CTk, DnDWrapper):
 
         self._montar_esquerda(corpo)
         self._montar_direita(corpo)
-
-        # Rodapé / status
-        base = ctk.CTkFrame(self, fg_color="white", corner_radius=0, height=36,
-                            border_width=1, border_color=BORDA)
-        base.pack(fill="x", side="bottom")
-        self.status = ctk.CTkLabel(base, text="Pronto para começar.", text_color=CINZA, font=fonte(13))
-        self.status.pack(side="left", padx=20, pady=6)
-        self.barra = ctk.CTkProgressBar(base, width=180, mode="indeterminate", progress_color=AZUL)
 
     def _cartao(self, pai, titulo, coluna):
         cx = ctk.CTkFrame(pai, fg_color="white", corner_radius=14, border_width=1, border_color=BORDA)
@@ -171,8 +171,6 @@ class App(ctk.CTk, DnDWrapper):
 
         barra = ctk.CTkFrame(cx, fg_color="transparent")
         barra.pack(fill="x", padx=20)
-        self.paciente = ctk.CTkLabel(barra, text="", font=fonte(14, "bold"), text_color=AZUL)
-        self.paciente.pack(side="left")
         self.btn_copiar = ctk.CTkButton(barra, text="Copiar", command=self.copiar, width=110, height=36,
                                         corner_radius=10, fg_color=AZUL, hover_color=AZUL_ESCURO,
                                         font=fonte(14, "bold"), state="disabled",
@@ -187,6 +185,9 @@ class App(ctk.CTk, DnDWrapper):
                                      corner_radius=10, fg_color="white", text_color=TEXTO, border_width=1,
                                      border_color=BORDA, hover_color=AZUL_CLARO, font=fonte(14), state="disabled")
         self.btn_txt.pack(side="right")
+        self.paciente = ctk.CTkLabel(cx, text="", font=fonte(14, "bold"), text_color=AZUL, anchor="w",
+                                     justify="left", wraplength=640)
+        self.paciente.pack(fill="x", padx=20, pady=(6, 0))
 
         self.saida = ctk.CTkTextbox(cx, font=ctk.CTkFont(family="Consolas", size=14), wrap="word",
                                     fg_color="#fbfcfe", border_width=1, border_color=BORDA, corner_radius=10,
