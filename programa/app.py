@@ -67,6 +67,7 @@ class App(ctk.CTk, DnDWrapper):
         ctk.set_appearance_mode("light")
         self.title("Transcrição de exames")
         self._ajustar_tamanho()
+        self.after(300, self._icone)
         self.configure(fg_color=FUNDO)
         self.arquivos = []
         self.fila = queue.Queue()
@@ -77,6 +78,17 @@ class App(ctk.CTk, DnDWrapper):
         self.after(100, self._ler_fila)
 
     # ------------------------------------------------------------ tela
+    def _icone(self):
+        import sys
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        for c in (os.path.join(base, "icone.ico"), os.path.join(base, "instalador", "icone.ico")):
+            if os.path.isfile(c) and os.name == "nt":
+                try:
+                    self.iconbitmap(c)
+                except tk.TclError:
+                    pass
+                break
+
     def _ajustar_tamanho(self):
         """Abre num tamanho que cabe na tela (notebooks de 1366x768 inclusive)."""
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
@@ -466,8 +478,53 @@ class App(ctk.CTk, DnDWrapper):
                 break
 
 
+def _autoteste(app, pasta):
+    """Usado só no teste automático do instalador (variável TRANSCRICAO_AUTOTESTE)."""
+    from PIL import ImageGrab
+    rel = {}
+    os.makedirs(pasta, exist_ok=True)
+    amostras = [os.path.join(pasta, f) for f in sorted(os.listdir(pasta)) if f.lower().endswith(FORMATOS)]
+    filedialog.asksaveasfilename = lambda **k: os.path.join(pasta, "saida" + k.get("defaultextension", ".txt"))
+
+    def foto(nome):
+        app.update()
+        x, y = app.winfo_rootx(), app.winfo_rooty()
+        ImageGrab.grab(bbox=(x, y, x + app.winfo_width(), y + app.winfo_height())).save(os.path.join(pasta, nome))
+
+    def p1():
+        rel["ocr"] = app.selo_ocr.cget("text")
+        app._incluir(amostras)
+        app.after(800, lambda: (app.transcrever(), app.after(500, espera)))
+
+    def espera():
+        if app.ocupado:
+            app.after(500, espera)
+        else:
+            app.after(800, p2)
+
+    def p2():
+        rel["texto"] = app._texto()
+        rel["paciente"] = app.paciente.cget("text")
+        app.salvar_pdf()
+        app.copiar()
+        rel["copiar_ok"] = app.clipboard_get().strip() == rel["texto"]
+        rel["pdf_ok"] = os.path.exists(os.path.join(pasta, "saida.pdf"))
+        from transcritor.extrair import localizar_tesseract
+        rel["tesseract"] = localizar_tesseract()
+        foto("tela.png")
+        with open(os.path.join(pasta, "relatorio.json"), "w", encoding="utf-8") as f:
+            json.dump(rel, f, ensure_ascii=False, indent=2)
+        app.destroy()
+
+    app.after(2500, p1)
+
+
 def main():
-    App().mainloop()
+    app = App()
+    pasta = os.environ.get("TRANSCRICAO_AUTOTESTE")
+    if pasta:
+        _autoteste(app, pasta)
+    app.mainloop()
 
 
 if __name__ == "__main__":

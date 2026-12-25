@@ -1,0 +1,93 @@
+name: build-instalador
+on:
+  push:
+    branches: [teste-windows]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bibliotecas e PyInstaller
+        run: |
+          python -m pip install --upgrade pip -q
+          python -m pip install -r programa\requirements.txt pyinstaller -q
+      - name: Tesseract (para levar junto)
+        run: |
+          choco install tesseract -y --no-progress | Out-Null
+          $src = "C:\Program Files\Tesseract-OCR"
+          if (-not (Test-Path "$src\tesseract.exe")) { throw "tesseract nao instalado" }
+          New-Item -ItemType Directory -Force tess\tesseract, tess\tessdata | Out-Null
+          Get-ChildItem $src -File | Where-Object { $_.Extension -in '.exe','.dll' } | Copy-Item -Destination tess\tesseract
+          Invoke-WebRequest https://github.com/tesseract-ocr/tessdata_fast/raw/main/por.traineddata -OutFile tess\tessdata\por.traineddata
+          Invoke-WebRequest https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata -OutFile tess\tessdata\eng.traineddata
+          Invoke-WebRequest https://github.com/tesseract-ocr/tessdata/raw/main/osd.traineddata -OutFile tess\tessdata\osd.traineddata
+          & tess\tesseract\tesseract.exe --version
+      - name: Gerar o programa (.exe)
+        working-directory: programa
+        run: |
+          python -m PyInstaller --noconfirm --windowed --name "Transcricao de Exames" --icon instalador\icone.ico `
+            --add-data "instalador\icone.ico;." --collect-all tkinterdnd2 --collect-all customtkinter `
+            --collect-all pypdfium2 --collect-all pillow_heif --collect-all fpdf app.py
+          Copy-Item -Recurse ..\tess\tesseract "dist\Transcricao de Exames\tesseract"
+          Copy-Item -Recurse ..\tess\tessdata "dist\Transcricao de Exames\tessdata"
+      - name: Gerar o instalador (Inno Setup)
+        working-directory: programa
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc instalador\instalador.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
+          Get-ChildItem saida | Format-Table Name, Length
+      - name: Testar como num PC limpo (sem Python e sem Tesseract)
+        run: |
+          New-Item -ItemType Directory -Force resultado | Out-Null
+          choco uninstall tesseract -y --no-progress | Out-Null
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'Python|hostedtoolcache|Tesseract' }) -join ';'
+          $inst = Get-Item "programa\saida\Instalar Transcricao de Exames.exe"
+          "tamanho_MB: " + [math]::Round($inst.Length/1MB,1) | Out-File resultado\resumo.txt
+          Start-Process $inst.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/TASKS=desktopicon','/LOG=resultado\instalacao.log' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\Transcricao de Exames"
+          $exe = Join-Path $dir "Transcricao de Exames.exe"
+          "instalado: " + (Test-Path $exe) | Out-File -Append resultado\resumo.txt
+          "atalho_desktop: " + [bool](Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter "Transcri*exames.lnk") | Out-File -Append resultado\resumo.txt
+          "atalho_menu: " + [bool](Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "Transcri*exames.lnk") | Out-File -Append resultado\resumo.txt
+          $t = Join-Path $env:TEMP "autoteste"; New-Item -ItemType Directory -Force $t | Out-Null
+          Copy-Item amostras\* $t
+          $env:TRANSCRICAO_AUTOTESTE = $t
+          $p = Start-Process $exe -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); "TEMPO_ESGOTADO" | Out-File -Append resultado\resumo.txt }
+          Copy-Item "$t\relatorio.json","$t\tela.png","$t\saida.pdf" resultado -ErrorAction SilentlyContinue
+          Remove-Item Env:TRANSCRICAO_AUTOTESTE
+          Start-Process (Join-Path $dir "unins000.exe") -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          "desinstalado: " + (-not (Test-Path $exe)) | Out-File -Append resultado\resumo.txt
+          Get-Content resultado\resumo.txt
+          if (Test-Path resultado\relatorio.json) { Get-Content resultado\relatorio.json -Encoding utf8 }
+      - name: Publicar o instalador (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete instalador-v1.0 -y --cleanup-tag 2>$null
+          $global:LASTEXITCODE = 0
+          gh release create instalador-v1.0 "programa\saida\Instalar Transcricao de Exames.exe" --title "Transcrição de exames 1.0 (instalador para Windows)" --notes "Instalador do programa de transcrição de exames para Windows 10/11. Funciona sem internet." --target $env:GITHUB_SHA
+      - name: Guardar resultados
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          mkdir -p /tmp/r && cp -r resultado/. /tmp/r/ 2>/dev/null || true
+          git checkout --orphan teste-windows-resultado
+          git rm -rf --cached . -q
+          rm -rf resultado && mkdir resultado && cp -r /tmp/r/. resultado/
+          git add -f resultado
+          git commit -qm "Resultado do instalador ($GITHUB_RUN_ID)"
+          git push -f origin teste-windows-resultado

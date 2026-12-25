@@ -57,7 +57,9 @@ def localizar_tesseract():
     global _TESS
     if _TESS is not None:
         return _TESS or None
+    base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidatos = [
+        os.path.join(base, "tesseract", "tesseract.exe"),  # o que vem junto no instalador
         os.environ.get("TESSERACT_CMD", ""),
         shutil.which("tesseract") or "",
         r"C:\Program Files\Tesseract-OCR\tesseract.exe",
