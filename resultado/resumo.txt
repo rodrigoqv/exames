@@ -1,0 +1,5 @@
+tamanho_MB: 63.1
+instalado: True
+atalho_desktop: True
+atalho_menu: True
+desinstalado: True

@@ -1,0 +1,20 @@
+{
+  "ocr": "✓ Leitor de fotos pronto",
+  "avisos": [
+    "usg-teste.png: lido por OCR (foto/escaneado). Confira os números com atenção."
+  ],
+  "status": "Pronto. Confira com o laudo e clique em Copiar.",
+  "amostras": [
+    "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\autoteste\\laboratorio-teste.pdf",
+    "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\autoteste\\usg-teste.png"
+  ],
+  "texto": "10/12/2026\nHb 13,8    Leuc 7250    PQT 245000    PCR 0,4mg/dl    Cr 0,82    G 88    TSH 2,10    FR < 10\n\n12/12/2026\nUSG punho D:\nTécnica:\nExame realizado com transdutor linear de alta frequência.\nAnálise:\nTendões flexores e extensores com espessura preservada.\nPequeno derrame articular radiocárpico.\nNervo mediano com área de 9 mm2.\nConclusão:\nSinais de sinovite radiocárpica leve.",
+  "paciente": "Paciente: Maria Teste da Silva",
+  "tesseract": "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Transcricao de Exames\\tesseract\\tesseract.exe",
+  "ocr_disponivel": [
+    true,
+    ""
+  ],
+  "pdf_ok": true,
+  "copiar_ok": true
+}
