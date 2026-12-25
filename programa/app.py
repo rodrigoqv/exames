@@ -332,6 +332,7 @@ class App(ctk.CTk, DnDWrapper):
         self.after(100, self._ler_fila)
 
     def _mostrar(self, res, salvar=True):
+        self.ultimo = res
         texto = res.get("texto", "").strip()
         self.saida.configure(text_color=TEXTO)
         self.saida.delete("1.0", "end")
@@ -502,24 +503,51 @@ def _autoteste(app, pasta):
         else:
             app.after(800, p2)
 
-    def p2():
-        rel["texto"] = app._texto()
-        rel["paciente"] = app.paciente.cget("text")
-        app.salvar_pdf()
-        app.copiar()
-        rel["copiar_ok"] = app.clipboard_get().strip() == rel["texto"]
-        rel["pdf_ok"] = os.path.exists(os.path.join(pasta, "saida.pdf"))
-        from transcritor.extrair import localizar_tesseract
-        rel["tesseract"] = localizar_tesseract()
-        foto("tela.png")
+    def gravar():
         with open(os.path.join(pasta, "relatorio.json"), "w", encoding="utf-8") as f:
             json.dump(rel, f, ensure_ascii=False, indent=2)
+
+    def p2():
+        try:
+            p2_()
+        except Exception:  # noqa: BLE001
+            import traceback
+            rel["erro"] = traceback.format_exc()
+        gravar()
         app.destroy()
+
+    def p2_():
+        rel["avisos"] = getattr(app, "ultimo", {}).get("avisos")
+        rel["status"] = app.status.cget("text")
+        rel["amostras"] = amostras
+        gravar()
+        rel["texto"] = app._texto()
+        rel["paciente"] = app.paciente.cget("text")
+        from transcritor.extrair import localizar_tesseract, ocr_disponivel
+        rel["tesseract"] = localizar_tesseract()
+        rel["ocr_disponivel"] = ocr_disponivel()
+        gravar()
+        app.salvar_pdf()
+        rel["pdf_ok"] = os.path.exists(os.path.join(pasta, "saida.pdf"))
+        gravar()
+        app.copiar()
+        rel["copiar_ok"] = app.clipboard_get().strip() == rel["texto"]
+        gravar()
+        gravar()
+        foto("tela.png")
 
     app.after(2500, p1)
 
 
 def main():
+    import sys
+    if sys.stderr is None or sys.stdout is None:  # programa sem console (.exe): erros vão para um arquivo
+        try:
+            log = open(os.path.join(os.path.expanduser("~"), ".transcricao_exames_erros.log"), "a", encoding="utf-8")
+            sys.stderr = sys.stderr or log
+            sys.stdout = sys.stdout or log
+        except OSError:
+            pass
     app = App()
     pasta = os.environ.get("TRANSCRICAO_AUTOTESTE")
     if pasta:

@@ -65,7 +65,7 @@ jobs:
           $env:TRANSCRICAO_AUTOTESTE = $t
           $p = Start-Process $exe -PassThru
           if (-not $p.WaitForExit(240000)) { $p.Kill(); "TEMPO_ESGOTADO" | Out-File -Append resultado\resumo.txt }
-          Copy-Item "$t\relatorio.json","$t\tela.png","$t\saida.pdf" resultado -ErrorAction SilentlyContinue
+          Copy-Item "$t\relatorio.json","$t\tela.png","$t\saida.pdf","$env:USERPROFILE\.transcricao_exames_erros.log" resultado -ErrorAction SilentlyContinue
           Remove-Item Env:TRANSCRICAO_AUTOTESTE
           Start-Process (Join-Path $dir "unins000.exe") -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
           Start-Sleep 5
