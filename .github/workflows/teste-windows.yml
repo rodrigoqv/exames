@@ -34,6 +34,7 @@ jobs:
       - name: Testar a janela do programa
         shell: cmd
         run: |
+          set PYTHONIOENCODING=utf-8
           programa\.venv\Scripts\python.exe ci\teste_gui.py
       - name: Testar o criar_exe.bat
         shell: cmd

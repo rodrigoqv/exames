@@ -66,8 +66,7 @@ class App(ctk.CTk, DnDWrapper):
                 pass
         ctk.set_appearance_mode("light")
         self.title("Transcrição de exames")
-        self.geometry("1240x800")
-        self.minsize(980, 640)
+        self._ajustar_tamanho()
         self.configure(fg_color=FUNDO)
         self.arquivos = []
         self.fila = queue.Queue()
@@ -78,6 +77,18 @@ class App(ctk.CTk, DnDWrapper):
         self.after(100, self._ler_fila)
 
     # ------------------------------------------------------------ tela
+    def _ajustar_tamanho(self):
+        """Abre num tamanho que cabe na tela (notebooks de 1366x768 inclusive)."""
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w, h = min(1240, sw - 40), min(820, sh - 90)
+        self.minsize(min(900, w), min(560, h))
+        self.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h - 40) // 2)}")
+        if sw < 1300 or sh < 820:
+            try:
+                self.after(50, lambda: self.state("zoomed"))  # tela pequena: abre maximizado
+            except tk.TclError:
+                pass
+
     def _montar(self):
         # Cabeçalho
         topo = ctk.CTkFrame(self, fg_color=AZUL, corner_radius=0, height=110)
@@ -146,14 +157,14 @@ class App(ctk.CTk, DnDWrapper):
                                         hover_color=AZUL_CLARO, font=fonte(13))
         self.btn_limpar.pack(side="right")
 
-        self.lista = ctk.CTkScrollableFrame(cx, fg_color="white", corner_radius=10, border_width=1,
-                                            border_color=BORDA)
-        self.lista.pack(fill="both", expand=True, padx=20, pady=8)
-
         self.btn_go = ctk.CTkButton(cx, text="Transcrever", command=self.transcrever, height=48, corner_radius=12,
                                     fg_color=AZUL, hover_color=AZUL_ESCURO, font=fonte(16, "bold"),
                                     state="disabled", text_color_disabled="#e6ecf7")
-        self.btn_go.pack(fill="x", padx=20, pady=(4, 18))
+        self.btn_go.pack(fill="x", padx=20, pady=(4, 18), side="bottom")  # sempre visível
+
+        self.lista = ctk.CTkScrollableFrame(cx, fg_color="white", corner_radius=10, border_width=1,
+                                            border_color=BORDA, height=60)
+        self.lista.pack(fill="both", expand=True, padx=20, pady=8)
 
     def _montar_direita(self, pai):
         cx = self._cartao(pai, "2. Transcrição para o prontuário", 1)
@@ -180,7 +191,6 @@ class App(ctk.CTk, DnDWrapper):
         self.saida = ctk.CTkTextbox(cx, font=ctk.CTkFont(family="Consolas", size=14), wrap="word",
                                     fg_color="#fbfcfe", border_width=1, border_color=BORDA, corner_radius=10,
                                     text_color=TEXTO)
-        self.saida.pack(fill="both", expand=True, padx=20, pady=10)
         self.saida.insert("1.0", "A transcrição aparece aqui. Você pode editar o texto antes de copiar.")
         self.saida.configure(text_color=CINZA)
         self.saida.bind("<Key>", lambda e: self._texto_editado())
@@ -200,6 +210,7 @@ class App(ctk.CTk, DnDWrapper):
         self.recentes.pack(side="left", padx=8)
         ctk.CTkLabel(cx, text="Confira sempre os valores com o laudo original, principalmente em fotos.",
                      font=fonte(12), text_color=CINZA).pack(anchor="w", padx=20, side="bottom")
+        self.saida.pack(fill="both", expand=True, padx=20, pady=10)
 
     # ------------------------------------------------------------ arquivos
     def adicionar(self):

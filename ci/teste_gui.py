@@ -46,8 +46,8 @@ try:
         a._carregar_historico(); rel["historico"] = list(a.recentes.cget("values"))[:3]
         a.after(400, lambda: (foto("4-copiado.png"), a.destroy()))
 
-    a.geometry("1240x800+0+0")
-    a.after(1500, p1)
+    a.after(1200, lambda: rel.update(janela=a.winfo_width() and f"{a.winfo_width()}x{a.winfo_height()} tela {a.winfo_screenwidth()}x{a.winfo_screenheight()}"))
+    a.after(2500, p1)
     a.mainloop()
     rel["ok"] = True
 except Exception:
