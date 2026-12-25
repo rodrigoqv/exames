@@ -77,7 +77,7 @@ function casaExame(linhaN) {
   const base = limpaInicio(linhaN);
   for (const [sig, rx, tipo, mil] of _EXAMES) {
     const m = base.match(rx);
-    if (m) return [sig, tipo, mil, base.slice(m[0].length)];
+    if (m) return [sig, tipo, mil, base.slice(m[0].length).replace(/^[a-z]+/, "")]; // resto da palavra do nome
   }
   // layout com o valor antes do nome (ex.: "14,0 g/dL HEMOGLOBINA 11,5 a 15,0")
   const m = base.match(RE_VALOR_ANTES);
@@ -464,7 +464,7 @@ function processarImagem(texto, iso, col) {
     if (b === tituloN || (titulo.endsWith("-") && i === idxT + 1)) continue;
     if (CONCLUSAO.test(b)) viuConclusao = true;
     if (ASSINATURA.test(b)) { if (viuConclusao || paragrafos.length >= 3) break; fecha(); continue; }
-    if (FIM_DENTRO.test(b) || FIM_LAUDO.test(b) && !CONCLUSAO.test(b)) { fecha(); continue; }
+    if (FIM_DENTRO.test(b) || FIM_LAUDO.test(b) && !CONCLUSAO.test(b) && !/^(exame realizado|este exame|nota\b)/.test(b)) { fecha(); continue; }
     if (CABECALHO.test(b) && bruta.length < 120 && !paragrafos.length && !atual) continue;
     if (CABECALHO.test(b) && /:\s*\S/.test(bruta) && bruta.length < 90) { fecha(); continue; }
     if (ruido(bruta) && bruta.length < 60) continue;
